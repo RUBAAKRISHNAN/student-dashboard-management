@@ -75,21 +75,28 @@ On first start the API creates the `student_db` database and the `students`, `su
 ## Deploy to Vercel (with a cloud MySQL)
 
 Vercel runs the React app as static files and the Express API as a serverless function (`api/index.js`, `vercel.json`).
-Vercel cannot reach a MySQL on your own PC, so the site needs a cloud database. **Aiven** has a free MySQL plan.
+Vercel cannot reach a MySQL on your own PC, so the site needs a cloud database.
+**TiDB Cloud Serverless** is MySQL-compatible, has a free plan that does not expire, and does not shut down when idle.
 
-1. **Create the database:** [aiven.io](https://aiven.io) → Create service → **MySQL** → **Free** plan.
-   When it is running, copy:
-   - the **Service URI**: `mysql://avnadmin:…@….aivencloud.com:12345/defaultdb?ssl-mode=REQUIRED`
-   - the **CA certificate** (Download CA cert)
+1. **Create the database:** [tidbcloud.com](https://tidbcloud.com) → sign up → **Create Cluster** → **Serverless** (free).
+   Then open the cluster → **Connect**:
+   - set *Connect With* to **General**
+   - click **Generate Password** (copy it, it is shown once)
+   - copy the host, port (`4000`) and user (looks like `xxxxxxxx.root`)
+
+   Build the connection string from those values, with `student_db` as the database name:
+   ```
+   mysql://xxxxxxxx.root:PASSWORD@gateway01.xx-xxxx-1.prod.aws.tidbcloud.com:4000/student_db
+   ```
+   The app creates `student_db` and its tables on first start. Encryption (TLS) turns on automatically for TiDB hosts, and no CA file is needed.
 2. **Import the repo:** [vercel.com](https://vercel.com) → Add New → Project → import this repo from GitHub.
    Keep the framework preset as **Other**; `vercel.json` sets the build.
 3. **Set these Environment Variables, then Deploy:**
 
    | Name | Value |
    |---|---|
-   | `DATABASE_URL` | the Aiven Service URI |
+   | `DATABASE_URL` | the TiDB connection string from step 1 |
    | `DB_SSL` | `true` |
-   | `DB_SSL_CA` | the full contents of the CA certificate file |
    | `AUTH_SECRET` | a long random string |
    | `ADMIN_PASSWORD` | the password for the `admin` login on the live site |
    | `SHOW_DEMO_LOGINS` | `true` only if you want the demo teacher/student logins (and their hints) on the public site |

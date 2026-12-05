@@ -1,30 +1,48 @@
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
 
-/** Connection settings: either DATABASE_URL (mysql://user:pass@host:port/db) or separate DB_* values. */
+// Hosted MySQL services that always require encrypted (TLS) connections.
+const TLS_HOSTS = /\.(tidbcloud\.com|aivencloud\.com|psdb\.cloud|rds\.amazonaws\.com|azure\.com)$/i;
+
+/**
+ * Connection settings: either DATABASE_URL (mysql://user:pass@host:port/db) or separate DB_* values.
+ * TLS is switched on by DB_SSL=true, by an ssl / ssl-mode / sslaccept option in the URL,
+ * or automatically for known cloud hosts such as TiDB Cloud.
+ */
 function readConfig() {
   const url = process.env.DATABASE_URL;
+  let c;
+  let wantsTls = false;
   if (url && url.startsWith('mysql://')) {
     const u = new URL(url);
-    return {
+    c = {
       host: u.hostname,
       port: Number(u.port || 3306),
       user: decodeURIComponent(u.username),
       password: decodeURIComponent(u.password),
-      database: u.pathname.replace(/^\//, '') || 'student_db',
+      database: decodeURIComponent(u.pathname.replace(/^\//, '')) || 'student_db',
+    };
+    for (const key of ['ssl', 'ssl-mode', 'sslmode', 'sslaccept']) {
+      const v = (u.searchParams.get(key) || '').toLowerCase();
+      if (v && !['false', 'disabled', 'disable', '0'].includes(v)) wantsTls = true;
+    }
+  } else {
+    c = {
+      host: process.env.DB_HOST || 'localhost',
+      port: Number(process.env.DB_PORT || 3306),
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASSWORD || '',
+      database: process.env.DB_NAME || 'student_db',
     };
   }
-  return {
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'student_db',
-  };
+  const flag = String(process.env.DB_SSL || '').toLowerCase();
+  if (flag === 'true') wantsTls = true;
+  else if (flag === 'false') wantsTls = false;
+  else if (TLS_HOSTS.test(c.host)) wantsTls = true;
+  return { c, wantsTls };
 }
-const cfg = readConfig();
-// Cloud MySQL providers (Aiven, TiDB Cloud, Railway, ...) need TLS: set DB_SSL=true.
-if (String(process.env.DB_SSL || '').toLowerCase() === 'true') {
+const { c: cfg, wantsTls } = readConfig();
+if (wantsTls) {
   cfg.ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' };
   // Optional CA certificate (Aiven): paste it into DB_SSL_CA, newlines may be written as \n
   if (process.env.DB_SSL_CA) cfg.ssl.ca = process.env.DB_SSL_CA.replace(/\\n/g, '\n');
