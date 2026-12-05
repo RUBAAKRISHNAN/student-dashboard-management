@@ -72,6 +72,31 @@ On first start the API creates the `student_db` database and the `students`, `su
 | `npm run seed` | Load sample data into empty tables |
 | `npm run seed:reset` | Delete all students (and their marks) and reload samples |
 
+## Deploy to Vercel (with a cloud MySQL)
+
+Vercel runs the React app as static files and the Express API as a serverless function (`api/index.js`, `vercel.json`).
+Vercel cannot reach a MySQL on your own PC, so the site needs a cloud database. **Aiven** has a free MySQL plan.
+
+1. **Create the database:** [aiven.io](https://aiven.io) → Create service → **MySQL** → **Free** plan.
+   When it is running, copy:
+   - the **Service URI**: `mysql://avnadmin:…@….aivencloud.com:12345/defaultdb?ssl-mode=REQUIRED`
+   - the **CA certificate** (Download CA cert)
+2. **Import the repo:** [vercel.com](https://vercel.com) → Add New → Project → import this repo from GitHub.
+   Keep the framework preset as **Other**; `vercel.json` sets the build.
+3. **Set these Environment Variables, then Deploy:**
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the Aiven Service URI |
+   | `DB_SSL` | `true` |
+   | `DB_SSL_CA` | the full contents of the CA certificate file |
+   | `AUTH_SECRET` | a long random string |
+   | `ADMIN_PASSWORD` | the password for the `admin` login on the live site |
+   | `SHOW_DEMO_LOGINS` | `true` only if you want the demo teacher/student logins (and their hints) on the public site |
+
+The first request creates the tables and loads the sample data.
+Every `git push` to `main` redeploys the site automatically.
+
 ## Project structure
 
 ```
