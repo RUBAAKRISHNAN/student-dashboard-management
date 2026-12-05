@@ -10,6 +10,9 @@ It works on desktop and phones.
   - **Admin** has full access.
   - **Teacher** can view everything, enter marks and download reports.
   - **Student** sees only their own profile, results and report card.
+- **Student sign-up:** students create their own account from the login page (**Create student account**).
+  They must enter the roll number, college email and date of birth that are already on record, so only real students can sign up. Their roll number becomes their username.
+  Teacher and admin accounts are created by the admin on the **Users** page.
 - **Dashboard:** KPI cards, charts, top performers, low-attendance alerts
 - **Students:** search, filters, sorting, pagination. Shows a table on desktop and cards on phones.
 - **Subjects and marks**
@@ -24,6 +27,7 @@ It works on desktop and phones.
 - **Student report card (PDF):** profile, attendance, CGPA and a semester-wise mark sheet
 - **Excel import:** upload .xlsx or .csv. Short forms like CSE and dates like 14/02/2006 are understood, and bad rows are reported by row number. A template is provided.
 - **User management:** create logins, reset passwords, link student logins to roll numbers
+- **Collapsible sidebar:** on desktop, the button at the top left shrinks the sidebar to icons, and the choice is remembered.
 - Light and dark mode. On phones, the menu slides in, there is a bottom tab bar, and dialogs open as bottom sheets.
 
 ## Default logins
@@ -129,6 +133,7 @@ schema.sql      optional manual schema
 | Method | Endpoint | Who |
 |---|---|---|
 | POST | `/api/auth/login`, `/api/auth/logout`, `/api/auth/password` | everyone |
+| POST | `/api/auth/register` (roll_no, email, dob, password) | students signing up |
 | GET | `/api/students`, `/api/stats` (filters: search, department, year, status, gender, sort, dir) | admin, teacher |
 | GET | `/api/students/:id`, `/api/students/:id/results`, `/api/students/:id/report` | staff, or the student themself |
 | POST / PUT / DELETE | `/api/students[/:id]` | admin |

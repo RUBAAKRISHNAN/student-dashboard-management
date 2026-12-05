@@ -111,6 +111,23 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
 .ghost-dark { background: transparent; border-color: rgba(255,255,255,.15); color: #c7d2fe; }
 .ghost-dark:hover { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.3); }
 
+/* Collapsible sidebar (desktop): the header button shrinks it to an icon rail */
+.topbar .desktop-toggle { margin-left: -6px; }
+.sidebar, .main { transition: width .22s ease, margin-left .22s ease, transform .25s ease; }
+@media (min-width: 901px) {
+  .sidebar-collapsed { --sidebar: 76px; }
+  .sidebar-collapsed .sidebar { padding: 20px 12px 14px; overflow-x: hidden; }
+  .sidebar-collapsed .brand { justify-content: center; padding: 4px 0 22px; }
+  .sidebar-collapsed .brand-text,
+  .sidebar-collapsed .nav-text,
+  .sidebar-collapsed .sidebar-card,
+  .sidebar-collapsed .sidebar-user .grow { display: none; }
+  .sidebar-collapsed .nav-label { visibility: hidden; height: 0; padding: 0; }
+  .sidebar-collapsed .nav a { justify-content: center; padding: 11px 0; }
+  .sidebar-collapsed .nav { margin-bottom: auto; }
+  .sidebar-collapsed .sidebar-user { flex-direction: column; padding: 12px 0 0; }
+}
+
 .main { flex: 1; margin-left: var(--sidebar); min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px;
@@ -476,6 +493,10 @@ code.inline { background: var(--surface-2); border: 1px solid var(--border); pad
 .login-card h2 { font-size: 26px; }
 .login-card > p { margin: -10px 0 4px; }
 .login-mobile-brand { display: none; align-items: center; gap: 10px; font-size: 18px; margin-bottom: 4px; }
+.login-switch { display: flex; flex-direction: column; gap: 8px; align-items: center; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; }
+.link-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: var(--brand); font-weight: 600; font-size: 13px; cursor: pointer; }
+.link-back:hover { text-decoration: underline; }
+.login-card .center { text-align: center; }
 .demo-box { border: 1px dashed var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--surface); }
 .demo-title { font-weight: 700; font-size: 13px; }
 .demo-list { display: grid; gap: 8px; }
@@ -501,6 +522,7 @@ code.inline { background: var(--surface-2); border: 1px solid var(--border); pad
   .main { margin-left: 0; }
   .topbar { padding: 10px 16px; }
   .topbar .menu-btn { display: inline-grid; }
+  .topbar .desktop-toggle { display: none; }
   .has-tabbar { --tabbar: calc(64px + env(safe-area-inset-bottom)); }
   .has-tabbar .tabbar {
     display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;

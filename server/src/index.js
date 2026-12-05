@@ -95,6 +95,43 @@ api.post('/auth/login', async (req, res) => {
   res.json(publicUser(user));
 });
 
+/**
+ * Student self sign-up. A student can only claim a record the college already has:
+ * the roll number, the registered email and (when on record) the date of birth must all match.
+ * The roll number becomes the username.
+ */
+api.post('/auth/register', async (req, res) => {
+  const b = req.body || {};
+  const rollNo = String(b.roll_no || '').trim();
+  const email = String(b.email || '').trim().toLowerCase();
+  const dob = String(b.dob || '').trim();
+  const password = String(b.password || '');
+  const errors = {};
+  if (!rollNo) errors.roll_no = 'Enter your roll number.';
+  if (!email) errors.email = 'Enter the email registered with the college.';
+  if (password.length < 6) errors.password = 'Use at least 6 characters.';
+  if (hasErrors(errors)) return res.status(422).json({ errors });
+
+  const key = `register|${req.ip}`;
+  if (tooManyAttempts(key)) return res.status(429).json({ error: 'Too many attempts. Try again in a few minutes.' });
+  const [[s]] = await pool.query('SELECT id, roll_no, first_name, last_name, email, dob FROM students WHERE roll_no = ?', [rollNo]);
+  const matches = s && s.email.toLowerCase() === email && (!s.dob || s.dob === dob);
+  if (!matches) {
+    recordFailure(key);
+    return res.status(422).json({ error: 'These details do not match any student record. Check them, or ask the admin to add you.' });
+  }
+  const [[taken]] = await pool.query('SELECT id FROM users WHERE student_id = ? OR username = ?', [s.id, s.roll_no]);
+  if (taken) return res.status(409).json({ error: 'An account already exists for this roll number. Sign in instead, or ask the admin to reset your password.' });
+
+  clearFailures(key);
+  const user = { username: s.roll_no, name: `${s.first_name} ${s.last_name}`, role: 'student', password_hash: hashPassword(password), student_id: s.id };
+  const [r] = await pool.query('INSERT INTO users (username, name, role, password_hash, student_id) VALUES (?,?,?,?,?)',
+    [user.username, user.name, user.role, user.password_hash, user.student_id]);
+  user.id = r.insertId;
+  setSession(req, res, user);
+  res.status(201).json(publicUser(user));
+});
+
 api.post('/auth/logout', (_req, res) => { clearSession(res); res.status(204).end(); });
 
 // ---- Everything below needs a login ---------------------------------------------

@@ -19,6 +19,11 @@ export function AuthProvider({ children }) {
     setUser(u);
     return u;
   }, []);
+  const register = useCallback(async (data) => {
+    const u = await api.register(data);
+    setUser(u);
+    return u;
+  }, []);
   const logout = useCallback(async () => {
     await api.logout().catch(() => {});
     setUser(null);
@@ -26,7 +31,7 @@ export function AuthProvider({ children }) {
 
   const role = user?.role;
   const value = {
-    user, login, logout,
+    user, login, register, logout,
     isAdmin: role === 'admin',
     isStaff: role === 'admin' || role === 'teacher',
     isStudent: role === 'student',

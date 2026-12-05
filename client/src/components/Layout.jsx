@@ -1,5 +1,5 @@
 import {
-  BookOpen, ChevronDown, FileText, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu, Moon, Sun,
+  BookOpen, ChevronDown, FileText, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun,
   Upload, User, UserCog, UserPlus, Users, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -39,6 +39,8 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  // Desktop only: shrink the sidebar to an icon rail. Remembered between visits.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed');
   const [pwOpen, setPwOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const { pathname } = useLocation();
@@ -51,6 +53,7 @@ export default function Layout() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('theme', theme);
   }, [theme]);
+  useEffect(() => { localStorage.setItem('sidebar', collapsed ? 'collapsed' : 'open'); }, [collapsed]);
   useEffect(() => { setOpen(false); setMenu(false); window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
     const close = (e) => menuRef.current && !menuRef.current.contains(e.target) && setMenu(false);
@@ -61,19 +64,19 @@ export default function Layout() {
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   return (
-    <div className={`app ${staff ? 'has-tabbar' : ''}`}>
+    <div className={`app ${staff ? 'has-tabbar' : ''} ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
         <div className="brand">
           <Link to="/" className="brand-link">
             <div className="brand-logo"><GraduationCap size={22} color="#fff" /></div>
-            <div><b>EduTrack</b><small>Student Management</small></div>
+            <div className="brand-text"><b>EduTrack</b><small>Student Management</small></div>
           </Link>
           <button className="icon-btn sidebar-close" onClick={() => setOpen(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
         <div className="nav-label">Menu</div>
         <nav className="nav">
           {nav.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end}><Icon size={18} /> {label}</NavLink>
+            <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined}><Icon size={18} /> <span className="nav-text">{label}</span></NavLink>
           ))}
         </nav>
         {staff && (
@@ -94,6 +97,10 @@ export default function Layout() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
+          <button className="icon-btn desktop-toggle" onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
           <div className="topbar-title">{title}</div>
           <div className="topbar-actions">
             <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle dark mode" title="Dark mode">

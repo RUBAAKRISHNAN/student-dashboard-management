@@ -28,6 +28,7 @@ export const api = {
   me: () => request('/auth/me'),
   hints: () => request('/auth/hints'),
   login: (username, password) => request('/auth/login', json('POST', { username, password })),
+  register: (data) => request('/auth/register', json('POST', data)),
   logout: () => request('/auth/logout', { method: 'POST' }),
   changePassword: (current, next) => request('/auth/password', json('POST', { current, next })),
   // data
