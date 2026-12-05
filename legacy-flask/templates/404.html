@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <i class="bi bi-search display-4 text-muted"></i>
+  <h1 class="page-title mt-3">Page not found</h1>
+  <p class="text-muted">The student or page you were looking for doesn't exist.</p>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+</div>
+{% endblock %}

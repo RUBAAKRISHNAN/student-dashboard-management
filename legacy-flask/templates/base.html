@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · Student Management System</title>
+  <link href="{{ url_for('static', filename='vendor/inter/inter.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+  <nav class="topbar">
+    <div class="container-xl d-flex align-items-center gap-3">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+        <span>Student<strong>Hub</strong></span>
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a href="{{ url_for('add_student') }}" class="btn btn-light-soft">
+          <i class="bi bi-person-plus"></i><span class="d-none d-sm-inline ms-1">Add Student</span>
+        </a>
+        <a href="{{ url_for('report') }}" class="btn btn-report" id="reportBtn">
+          <i class="bi bi-file-earmark-pdf-fill"></i><span class="ms-1">Generate Report</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-xl py-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-muted small pb-4">
+    Student Management System &middot; Data stored in MySQL
+  </footer>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="reportToast" class="toast align-items-center border-0" role="status">
+      <div class="d-flex">
+        <div class="toast-body"><span class="spinner-border spinner-border-sm me-2"></span>Generating PDF report from the database…</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script>
+    document.getElementById('reportBtn').addEventListener('click', () => {
+      bootstrap.Toast.getOrCreateInstance(document.getElementById('reportToast'), {delay: 2500}).show();
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

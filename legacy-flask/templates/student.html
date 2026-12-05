@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ s.full_name }}{% endblock %}
+{% block content %}
+<nav class="crumbs mb-3"><a href="{{ url_for('dashboard') }}"><i class="bi bi-arrow-left"></i> Back to dashboard</a></nav>
+
+<div class="card mb-3">
+  <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+    <span class="avatar avatar-lg">{{ s.initials }}</span>
+    <div class="me-auto">
+      <h1 class="page-title mb-1">{{ s.full_name }}</h1>
+      <div class="text-muted">{{ s.roll_no }} &middot; {{ s.department }} &middot; Year {{ s.year }}</div>
+    </div>
+    <span class="badge-status s-{{ s.status|lower|replace(' ', '-') }} fs-6">{{ s.status }}</span>
+    <a href="{{ url_for('edit_student', student_id=s.id) }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <form method="post" action="{{ url_for('delete_student', student_id=s.id) }}"
+          onsubmit="return confirm('Delete {{ s.full_name }}? This cannot be undone.');">
+      <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card kpi h-100"><div class="card-body">
+      <span class="kpi-label">CGPA</span>
+      <div class="kpi-value">{{ "%.2f"|format(s.cgpa|float) }}<small class="text-muted fs-6"> / 10</small></div>
+      <div class="progress mt-2" style="height:6px"><div class="progress-bar" style="width: {{ s.cgpa|float * 10 }}%"></div></div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi h-100"><div class="card-body">
+      <span class="kpi-label">Attendance</span>
+      {% set att = s.attendance|float %}
+      <div class="kpi-value {{ 'text-danger' if att < 75 }}">{{ "%.1f"|format(att) }}%</div>
+      <div class="progress mt-2" style="height:6px"><div class="progress-bar {{ 'bg-danger' if att < 75 }}" style="width: {{ att }}%"></div></div>
+      {% if att < 75 %}<div class="small text-danger mt-1"><i class="bi bi-exclamation-triangle"></i> Below 75% requirement</div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi h-100"><div class="card-body">
+      <span class="kpi-label">Enrolled</span>
+      <div class="kpi-value">{{ s.enrollment_date.strftime('%b %Y') if s.enrollment_date else '-' }}</div>
+      <div class="kpi-sub">{{ s.enrollment_date.strftime('%d %B %Y') if s.enrollment_date else '' }}</div>
+    </div></div>
+  </div>
+
+  <div class="col-12">
+    <div class="card"><div class="card-body p-4">
+      <h2 class="card-title-sm mb-3">Student details</h2>
+      <dl class="row detail-list mb-0">
+        {% for label, value in [
+          ("Roll number", s.roll_no), ("Full name", s.full_name), ("Email", s.email),
+          ("Phone", s.phone or '-'), ("Gender", s.gender),
+          ("Date of birth", (s.dob.strftime('%d %B %Y') ~ ' (age ' ~ s.age ~ ')') if s.dob else '-'),
+          ("Department", s.department), ("Year", 'Year ' ~ s.year), ("Status", s.status),
+          ("Address", s.address or '-'),
+          ("Record created", s.created_at.strftime('%d %b %Y, %I:%M %p') if s.created_at else '-'),
+          ("Last updated", s.updated_at.strftime('%d %b %Y, %I:%M %p') if s.updated_at else '-')] %}
+        <div class="col-sm-6 col-lg-4"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

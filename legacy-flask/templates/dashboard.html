@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Student Dashboard</h1>
+    <p class="text-muted mb-0">Overview of every student record in the database.</p>
+  </div>
+</div>
+
+<!-- KPI tiles -->
+<div class="row g-3 mb-4">
+  {% set kpis = [
+    ("Total Students", stats.total, "bi-people-fill", "indigo", "All records"),
+    ("Active Students", stats.active, "bi-person-check-fill", "green", ((stats.active / stats.total * 100) | round(0) | int if stats.total else 0) ~ "% of total"),
+    ("Average CGPA", "%.2f"|format(stats.avg_cgpa), "bi-award-fill", "amber", "Out of 10.00"),
+    ("Avg Attendance", "%.1f"|format(stats.avg_attendance) ~ "%", "bi-calendar-check-fill", "sky", stats.low_attendance ~ " below 75%"),
+  ] %}
+  {% for label, value, icon, tone, sub in kpis %}
+  <div class="col-6 col-lg-3">
+    <div class="card kpi h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <span class="kpi-label">{{ label }}</span>
+          <span class="kpi-icon tone-{{ tone }}"><i class="bi {{ icon }}"></i></span>
+        </div>
+        <div class="kpi-value">{{ value }}</div>
+        <div class="kpi-sub">{{ sub }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="card-title-sm">Students by department</h2>
+      <div class="chart-box"><canvas id="deptChart" aria-label="Bar chart of students per department" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="card-title-sm">CGPA distribution</h2>
+      <div class="chart-box"><canvas id="cgpaChart" aria-label="Bar chart of students per CGPA band" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-2">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="card-title-sm">By status</h2>
+      <ul class="status-list">
+        {% for st, n in stats.by_status.items() %}
+        <li>
+          <span class="badge-status s-{{ st|lower|replace(' ', '-') }}">{{ st }}</span>
+          <strong>{{ n }}</strong>
+        </li>
+        {% endfor %}
+      </ul>
+      <h2 class="card-title-sm mt-3">By year</h2>
+      <ul class="status-list">
+        {% for y, n in stats.by_year.items() %}
+        <li><span class="text-muted">Year {{ y }}</span><strong>{{ n }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div></div>
+  </div>
+</div>
+
+<!-- Student table -->
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <h2 class="card-title-sm mb-0 me-auto">All students <span class="text-muted fw-normal" id="countLabel">({{ students|length }})</span></h2>
+      <div class="input-icon">
+        <i class="bi bi-search"></i>
+        <input type="search" id="searchInput" class="form-control" placeholder="Search name, roll no, email…">
+      </div>
+      <select id="deptFilter" class="form-select w-auto">
+        <option value="">All departments</option>
+        {% for d in departments %}<option>{{ d }}</option>{% endfor %}
+      </select>
+      <select id="statusFilter" class="form-select w-auto">
+        <option value="">All statuses</option>
+        {% for s in statuses %}<option>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle student-table" id="studentTable">
+        <thead>
+          <tr>
+            <th data-sort="text">Roll No</th>
+            <th data-sort="text">Student</th>
+            <th data-sort="text">Department</th>
+            <th data-sort="num" class="text-center">Year</th>
+            <th data-sort="num" class="text-end">CGPA</th>
+            <th data-sort="num">Attendance</th>
+            <th data-sort="text">Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr data-dept="{{ s.department }}" data-status="{{ s.status }}"
+              data-search="{{ (s.roll_no ~ ' ' ~ s.full_name ~ ' ' ~ s.email ~ ' ' ~ (s.phone or ''))|lower }}">
+            <td class="fw-semibold text-nowrap" data-value="{{ s.roll_no }}">{{ s.roll_no }}</td>
+            <td data-value="{{ s.full_name }}">
+              <a href="{{ url_for('view_student', student_id=s.id) }}" class="d-flex align-items-center gap-2 text-reset text-decoration-none">
+                <span class="avatar">{{ s.initials }}</span>
+                <span><span class="d-block fw-semibold">{{ s.full_name }}</span><span class="small text-muted">{{ s.email }}</span></span>
+              </a>
+            </td>
+            <td data-value="{{ s.department }}">{{ s.department }}</td>
+            <td class="text-center" data-value="{{ s.year }}">{{ s.year }}</td>
+            <td class="text-end fw-semibold" data-value="{{ s.cgpa }}">{{ "%.2f"|format(s.cgpa|float) }}</td>
+            <td data-value="{{ s.attendance }}" style="min-width:140px">
+              {% set att = s.attendance|float %}
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height:6px">
+                  <div class="progress-bar {{ 'bg-danger' if att < 75 else 'bg-primary' }}" style="width: {{ att }}%"></div>
+                </div>
+                <span class="small {{ 'text-danger fw-semibold' if att < 75 else '' }}">{{ "%.0f"|format(att) }}%</span>
+              </div>
+            </td>
+            <td data-value="{{ s.status }}"><span class="badge-status s-{{ s.status|lower|replace(' ', '-') }}">{{ s.status }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('view_student', student_id=s.id) }}" class="btn btn-icon" title="View"><i class="bi bi-eye"></i></a>
+              <a href="{{ url_for('edit_student', student_id=s.id) }}" class="btn btn-icon" title="Edit"><i class="bi bi-pencil"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div id="emptyState" class="text-center text-muted py-5 {{ '' if not students else 'd-none' }}">
+        <i class="bi bi-inbox fs-1 d-block mb-2"></i>No students match your filters.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+  window.DASH = {
+    dept: {{ stats.by_dept | dictsort(by='value', reverse=true) | list | tojson }},
+    cgpa: {{ stats.cgpa_bands.items() | list | tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

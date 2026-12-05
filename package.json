@@ -1,0 +1,19 @@
+{
+  "name": "student-dashboard-management",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "description": "Student Management System - React + Node/Express + MySQL with PDF reports",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm run build && npm start --prefix server",
+    "seed": "npm run seed --prefix server",
+    "seed:reset": "npm run seed:reset --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
